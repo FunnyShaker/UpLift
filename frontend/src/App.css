@@ -523,3 +523,31 @@ button:hover {
   outline: none;
   border-color: #333;
 }
+
+/* Check-In */
+
+.check-in-details {
+  text-align: left;
+  background: white;
+  border-radius: 8px;
+  padding: 15px 20px;
+  margin-bottom: 20px;
+}
+
+.card .check-in-details p {
+  margin-bottom: 8px;
+}
+
+.check-in-details ul {
+  margin: 0 0 0 20px;
+  font-size: 14px;
+}
+
+.card button.check-in-link {
+  width: auto;
+  background: none;
+  color: #2c3e50;
+  text-decoration: underline;
+  padding: 0;
+  margin-top: 15px;
+}
