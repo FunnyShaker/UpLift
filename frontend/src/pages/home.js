@@ -97,6 +97,9 @@ function Home() {
               <button className="secondary-link-btn" onClick={() => navigate("/cart")}>
                 View My Cart
               </button>
+              <button className="secondary-link-btn" onClick={() => navigate("/check-in")}>
+                Flight Check-In
+              </button>
             </div>
           </div>
         </div>
@@ -140,6 +143,9 @@ function Home() {
             </button>
             <button className="secondary-link-btn" onClick={() => navigate("/favourites")}>
               My Favourites
+            </button>
+            <button className="secondary-link-btn" onClick={() => navigate("/check-in")}>
+              Flight Check-In
             </button>
           </div>
         </div>

@@ -87,6 +87,10 @@ function Login() {
             Don't have an account? <Link to="/signup">Create Account</Link>
           </p>
 
+          <p className="link-text">
+            Have a booking? <Link to="/check-in">Check in for your flight</Link>
+          </p>
+
         </div>
       </div>
 

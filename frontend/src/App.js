@@ -8,6 +8,7 @@ import Cart from "./pages/cart"
 import UserProfile from "./pages/userProfile"
 import Booking from "./pages/booking"
 import Favourites from "./pages/favourites"
+import CheckIn from "./pages/checkIn"
 
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
         <Route path="/profile" element={<UserProfile />} />
         <Route path="/booking" element={<Booking />} />
         <Route path="/favourites" element={<Favourites />} />
+        <Route path="/check-in" element={<CheckIn />} />
 
       </Routes>
 
