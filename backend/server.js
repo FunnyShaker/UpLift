@@ -9,6 +9,7 @@ const searchesRoutes = require('./routes/searches')
 const bookingsRoutes = require('./routes/bookings')
 const favouritesRoutes = require('./routes/favourites')
 const loyaltyRoutes = require('./routes/loyalty')
+const checkInRoutes = require('./routes/checkIn')
 const User = require('./models/User')
 const { verifyToken } = require('./middleware/auth')
 const { ping } = require('./db/nocodb')
@@ -39,6 +40,7 @@ app.use('/api/searches', searchesRoutes);
 app.use('/api/bookings', bookingsRoutes);
 app.use('/api/favourites', favouritesRoutes);
 app.use('/api/loyalty', loyaltyRoutes);
+app.use('/api/check-in', checkInRoutes);
 app.use('/api', authRoutes);
 
 // Health check - confirms the backend can talk to NocoDB

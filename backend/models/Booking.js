@@ -24,6 +24,14 @@ const FIELDS = {
   cancelledAt: "cancelled at",
   passengers: "passengers",
   pointsEarned: "points earned",
+  checkInStatus: "check-in status",
+  checkedInAt: "checked in at",
+};
+
+/** Values of the "check-in status" single select. An empty cell means not checked in. */
+const CHECK_IN = {
+  notCheckedIn: "Not Checked In",
+  checkedIn: "Checked In",
 };
 
 /** Link field ids, from the Bookings table's API Snippet (see .env.example). */
@@ -75,7 +83,30 @@ function toBooking(record) {
     cancelledAt: record[FIELDS.cancelledAt] || null,
     passengers,
     pointsEarned: toPoints(record[FIELDS.pointsEarned]),
+    checkInStatus: record[FIELDS.checkInStatus] || CHECK_IN.notCheckedIn,
+    checkedInAt: record[FIELDS.checkedInAt] || null,
   };
+}
+
+/**
+ * NocoDB returns every column of a row, empty ones as null, so a missing key
+ * means the column itself does not exist on the base yet.
+ */
+function hasCheckInColumns(record) {
+  return FIELDS.checkInStatus in record && FIELDS.checkedInAt in record;
+}
+
+/** Lower-case, trimmed, inner whitespace collapsed: "  jane   DOE " -> "jane doe". */
+function normalizeName(name) {
+  return String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** True when the name matches the booker's full name or any passenger on the booking. */
+function nameMatches(booking, name) {
+  const wanted = normalizeName(name);
+  if (!wanted) return false;
+  const names = [booking.fullName, ...booking.passengers.map((p) => p?.fullName)];
+  return names.some((candidate) => normalizeName(candidate) === wanted);
 }
 
 function linkFieldId(name) {
@@ -119,6 +150,8 @@ async function create({ userId, flightRecordId, fullName, passengers = [{ fullNa
     cancelledAt: null,
     passengers,
     pointsEarned: toPoints(pointsEarned),
+    checkInStatus: CHECK_IN.notCheckedIn,
+    checkedInAt: null,
     createdAt: created.CreatedAt || null,
   };
 }
@@ -155,6 +188,28 @@ async function findByBookingId(bookingId) {
   return record ? toBooking(record) : null;
 }
 
+/**
+ * Like findByBookingId, but also reports whether the base has the check-in
+ * columns, so check-in can refuse instead of writing to columns that are not there.
+ */
+async function findForCheckIn(bookingId) {
+  const record = await findRecord("bookings", {
+    where: whereEquals([[FIELDS.bookingId, bookingId]]),
+  });
+  if (!record) return null;
+  return { booking: toBooking(record), checkInReady: hasCheckInColumns(record) };
+}
+
+/** Marks this one booking (by its row Id) as checked in. */
+async function checkIn(booking) {
+  const checkedInAt = new Date().toISOString();
+  await updateRecord("bookings", booking.id, {
+    [FIELDS.checkInStatus]: CHECK_IN.checkedIn,
+    [FIELDS.checkedInAt]: checkedInAt,
+  });
+  return { ...booking, checkInStatus: CHECK_IN.checkedIn, checkedInAt };
+}
+
 async function cancel(booking) {
   const cancelledAt = new Date().toISOString();
   await updateRecord("bookings", booking.id, {
@@ -167,11 +222,16 @@ async function cancel(booking) {
 module.exports = {
   FIELDS,
   LINKS,
+  CHECK_IN,
   create,
   remove,
   findForUser,
   toBooking,
   findByBookingId,
   cancel,
+  findForCheckIn,
+  checkIn,
+  nameMatches,
+  normalizeName,
   pointsForTotal,
 };
