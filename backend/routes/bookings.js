@@ -81,6 +81,15 @@ router.post("/", verifyToken, async (req, res) => {
       return res.status(404).json({ message: "Flight not found or no longer available." });
     }
 
+    // Same UTC rule as cancellation and check-in: a departed flight cannot be booked.
+    const departure = Flight.departsAt(flight);
+    if (!Number.isFinite(departure)) {
+      return res.status(409).json({ message: "This flight has an invalid departure date or time and cannot be booked." });
+    }
+    if (departure <= Date.now()) {
+      return res.status(409).json({ message: "This flight has already departed and can no longer be booked." });
+    }
+
     // Loyalty points: 1 per $1 of the booking total (price x passengers), rounded down.
     // They are stored on the booking itself, so the balance is derived from bookings.
     const total = flight.price * passengers.length;
@@ -163,6 +172,8 @@ router.get("/", verifyToken, async (req, res) => {
       status: booking.status,
       cancelledAt: booking.cancelledAt,
       pointsEarned: booking.pointsEarned,
+      checkInStatus: booking.checkInStatus,
+      checkedInAt: booking.checkedInAt,
       flight: flights.get(booking.flightRecordId) || null,
     }));
 
@@ -200,8 +211,7 @@ async function cancelBooking(req, res) {
     if (!flight) {
       return res.status(409).json({ message: "The booking's linked flight could not be found." });
     }
-    // Dates in this project have no airport timezone; use UTC consistently.
-    const departure = Date.parse(`${flight.departureDate}T${flight.departureTime}:00Z`);
+    const departure = Flight.departsAt(flight);
     if (!Number.isFinite(departure)) {
       return res.status(409).json({ message: "The flight has an invalid departure date or time." });
     }

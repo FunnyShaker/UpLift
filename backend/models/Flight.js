@@ -113,4 +113,12 @@ async function findById(id) {
   return record && record[FIELDS.flightId] ? toFlight(record) : null;
 }
 
-module.exports = { FIELDS, find, findReturn, findByFlightId, findById, toFlight };
+/**
+ * Departure as a timestamp in ms, or NaN when the date or time is missing or
+ * malformed. Dates in this project have no airport timezone; UTC is used throughout.
+ */
+function departsAt(flight) {
+  return Date.parse(`${flight.departureDate}T${flight.departureTime}:00Z`);
+}
+
+module.exports = { FIELDS, find, findReturn, findByFlightId, findById, toFlight, departsAt };

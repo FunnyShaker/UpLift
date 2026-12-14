@@ -78,6 +78,8 @@ Authenticated routes expect `Authorization: Bearer <token>`.
 | `DELETE` | `/api/profile` | yes | Permanently deletes the account identified by the bearer token |
 | `POST` | `/api/bookings` | yes | Books a flight and records its payment, returns `{ booking }` |
 | `GET` | `/api/bookings` | yes | `{ count, bookings: [...] }`, each with its `flight` |
+| `POST` | `/api/check-in/lookup` | no | Body `{ bookingId, name }`; returns `{ alreadyCheckedIn, booking }` with its flight, for the user to confirm |
+| `POST` | `/api/check-in` | no | Body `{ bookingId, name }`; marks that booking checked in, returns `{ alreadyCheckedIn, booking }` |
 | `GET` | `/api/loyalty` | yes | `{ balance, history: [{ bookingId, date, points, status }] }`; balance counts Active bookings only, cancelled ones show as `Removed` |
 | `GET` | `/api/favourites` | yes | `{ count, flights: [...] }` the user has favourited |
 | `POST` | `/api/favourites` | yes | Body `{ flightId }`; returns the updated favourites |
@@ -175,6 +177,26 @@ digits (`**** **** **** 1111`); the full number and the CVV are never saved.
 The booking row is created first, then the payment. If the payment cannot be
 recorded the booking is deleted again, so there is never a booking without a
 payment.
+
+### Check-in
+
+Check-in needs no login. The booking reference is the existing `booking ID`, and
+the name must match the booking's `full name` or one of its `passengers`. Case
+and extra spaces are ignored. Both routes take `{ "bookingId": "12", "name": "Jane Doe" }`
+and answer:
+
+| Status | When |
+|---|---|
+| `200` | Found (`lookup`) or checked in (`POST /api/check-in`). `alreadyCheckedIn: true` with the message `Already checked in` if it was checked in before; nothing is changed then |
+| `400` | A field is empty, or the booking reference is not a number |
+| `404` | No such booking **or** the name does not match. Both get the same message, so booking IDs cannot be probed |
+| `409` | The booking is cancelled, or the flight has already departed (UTC, the same rule as cancellation) |
+| `503` | NocoDB is throttling, or the Bookings table does not have the `check-in status` / `checked in at` columns yet |
+
+`POST /api/check-in` repeats every check, then updates only that booking's row:
+`check-in status` becomes `Checked In` and `checked in at` gets the current time.
+An empty `check-in status` is read as `Not Checked In`. `GET /api/bookings` also
+returns `checkInStatus` and `checkedInAt` for each booking.
 
 ### Favourite Flights
 
